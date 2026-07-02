@@ -41,7 +41,15 @@ class InicialController extends Controller
             'saidas' => $saidasAtivas,
             'departamentos' => $departamentos->get(),
             'colaboradores' => $colaboradores->get(),
-            'user' => $user
+            'user' => $user,
+            'ultimaAtualizacao' => AutorizacaoSaida::max('updated_at') ?? now()->toDateTimeString()
+        ]);
+    }
+
+    public function ultimaAtualizacao()
+    {
+        return response()->json([
+            'ultima_atualizacao' => AutorizacaoSaida::max('updated_at') ?? now()->toDateTimeString()
         ]);
     }
 }

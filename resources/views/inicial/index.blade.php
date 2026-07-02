@@ -244,5 +244,47 @@
             }
         });
     }
+
+    // Auto-Refresh Polling para Portaria
+    let ultimaAtualizacao = "{{ $ultimaAtualizacao }}";
+    const audioAlerta = new Audio('data:audio/mp3;base64,//NExAAAAANIAAAAAExBTUUzLjEwMKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq'); 
+    // Em produção, você substituiria o base64 longo acima por: new Audio('/sounds/alert.mp3');
+    // Para simplificar, vou usar um bip feito na Web Audio API em vez de um arquivo MP3.
+
+    const tocarBip = () => {
+        try {
+            const actx = new (window.AudioContext || window.webkitAudioContext)();
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.connect(gain);
+            gain.connect(actx.destination);
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(880, actx.currentTime); // Nota A5
+            gain.gain.setValueAtTime(0.1, actx.currentTime);
+            osc.start();
+            gain.gain.exponentialRampToValueAtTime(0.00001, actx.currentTime + 0.5);
+            osc.stop(actx.currentTime + 0.5);
+        } catch(e) {}
+    };
+
+    setInterval(function() {
+        // Apenas recarrega se o modal não estiver aberto (para não atrapalhar quem está editando)
+        if ($('#modal_saida_nova').hasClass('hidden') && $('#modal_saida_editar').hasClass('hidden')) {
+            $.ajax({
+                url: "{{ route('inicial.ultima-atualizacao') }}",
+                type: "GET",
+                dataType: "JSON",
+                success: function(data) {
+                    if (data.ultima_atualizacao && data.ultima_atualizacao > ultimaAtualizacao) {
+                        tocarBip();
+                        // Espera meio segundo para o bip tocar e recarrega
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 500);
+                    }
+                }
+            });
+        }
+    }, 15000); // 15 segundos
 </script>
 @endsection

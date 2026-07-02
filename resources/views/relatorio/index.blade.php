@@ -81,12 +81,47 @@
 
     <!-- Resultados -->
     @if(isset($parametros['data_inicio']))
+        
+        <!-- Dashboard Gráfico de BI -->
+        @if($saidas->count() > 0)
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            <!-- Gráfico de Pizza (Departamentos) -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4"><i class="fa-solid fa-chart-pie text-violet-500 mr-2"></i> Saídas por Departamento</h3>
+                <div class="h-64 relative w-full flex justify-center">
+                    <canvas id="chartDepartamentos"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráfico de Barras (Horários) -->
+            <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm p-6">
+                <h3 class="text-sm font-bold text-slate-900 dark:text-white uppercase tracking-wider mb-4"><i class="fa-solid fa-chart-bar text-emerald-500 mr-2"></i> Pico de Saídas (Horários)</h3>
+                <div class="h-64 relative w-full">
+                    <canvas id="chartHorarios"></canvas>
+                </div>
+            </div>
+        </div>
+        @endif
+
         <div class="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
-                <h3 class="text-lg font-black text-slate-900 dark:text-white">Registros Encontrados</h3>
-                <span class="px-3 py-1 bg-violet-50 dark:bg-violet-950/20 text-violet-600 dark:text-violet-400 text-xs font-bold rounded-full">
-                    Total: {{ $saidas->count() }}
-                </span>
+            <div class="p-6 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row gap-4 justify-between items-center">
+                <div class="flex items-center gap-3">
+                    <h3 class="text-lg font-black text-slate-900 dark:text-white">Registros Encontrados</h3>
+                    <span class="px-3 py-1 bg-violet-50 dark:bg-violet-950/20 text-violet-600 dark:text-violet-400 text-xs font-bold rounded-full">
+                        Total: {{ $saidas->count() }}
+                    </span>
+                </div>
+                
+                @if($saidas->count() > 0)
+                <div class="flex gap-2">
+                    <a href="{{ route('relatorio.exportar', ['formato' => 'excel', 'data_inicio' => $parametros['data_inicio'], 'data_fim' => $parametros['data_fim'], 'departamento_id' => $parametros['departamento_id'] ?? '', 'colaborador_re' => $parametros['colaborador_re'] ?? '']) }}" target="_blank" class="px-4 py-2 bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-600 font-bold rounded-xl text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-file-excel"></i> Excel
+                    </a>
+                    <a href="{{ route('relatorio.exportar', ['formato' => 'pdf', 'data_inicio' => $parametros['data_inicio'], 'data_fim' => $parametros['data_fim'], 'departamento_id' => $parametros['departamento_id'] ?? '', 'colaborador_re' => $parametros['colaborador_re'] ?? '']) }}" target="_blank" class="px-4 py-2 bg-rose-600/10 hover:bg-rose-600/20 text-rose-600 font-bold rounded-xl text-sm transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-file-pdf"></i> PDF
+                    </a>
+                </div>
+                @endif
             </div>
 
             <div class="overflow-x-auto">
@@ -148,4 +183,85 @@
         </div>
     @endif
 </div>
+
+@if(isset($parametros['data_inicio']) && $saidas->count() > 0)
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            Chart.defaults.color = '#94a3b8'; // text-slate-400
+            Chart.defaults.font.family = 'Outfit, sans-serif';
+
+            // Gráfico de Departamentos (Pizza)
+            const ctxDept = document.getElementById('chartDepartamentos').getContext('2d');
+            const dataDept = {!! json_encode($chartDepartamentos) !!};
+            
+            new Chart(ctxDept, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(dataDept),
+                    datasets: [{
+                        data: Object.values(dataDept),
+                        backgroundColor: [
+                            '#8b5cf6', // violet-500
+                            '#10b981', // emerald-500
+                            '#3b82f6', // blue-500
+                            '#f59e0b', // amber-500
+                            '#f43f5e', // rose-500
+                            '#06b6d4', // cyan-500
+                        ],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                        }
+                    }
+                }
+            });
+
+            // Gráfico de Horários (Barras)
+            const ctxHorarios = document.getElementById('chartHorarios').getContext('2d');
+            const dataHor = {!! json_encode($chartHorarios) !!};
+            
+            // Formatando labels para ex: "08:00", "09:00"
+            const labelsHor = Object.keys(dataHor).map(h => h + ':00');
+
+            new Chart(ctxHorarios, {
+                type: 'bar',
+                data: {
+                    labels: labelsHor,
+                    datasets: [{
+                        label: 'Qtd. Saídas',
+                        data: Object.values(dataHor),
+                        backgroundColor: '#10b981', // emerald-500
+                        borderRadius: 6,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: { stepSize: 1 },
+                            grid: { color: '#334155' } // slate-700
+                        },
+                        x: {
+                            grid: { display: false }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        });
+    </script>
+@endif
+
 @endsection

@@ -22,6 +22,7 @@ Route::middleware('auth')->group(function () {
     // Inicial / Dashboard
     Route::get('/', [InicialController::class, 'index'])->name('inicial');
     Route::get('/inicial', [InicialController::class, 'index']);
+    Route::get('/inicial/ultima-atualizacao', [InicialController::class, 'ultimaAtualizacao'])->name('inicial.ultima-atualizacao');
 
     // Saídas
     Route::post('/saidas', [SaidaController::class, 'store'])->name('saidas.store');
@@ -31,6 +32,7 @@ Route::middleware('auth')->group(function () {
 
     // Relatório
     Route::match(['get', 'post'], '/relatorio', [RelatorioController::class, 'index'])->name('relatorio.index');
+    Route::match(['get', 'post'], '/relatorio/exportar/{formato}', [RelatorioController::class, 'exportar'])->name('relatorio.exportar');
 
     // Autocomplete
     Route::match(['get', 'post'], '/autocomplete/colaboradores', [AutocompleteController::class, 'colaboradores'])->name('autocomplete.colaboradores');
