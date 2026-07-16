@@ -5,7 +5,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: autorizacao_laravel_app
-    restart: always
+    restart: "no"
     volumes:
       - .:/var/www/html
     depends_on:
@@ -16,7 +16,7 @@ services:
   nginx:
     image: nginx:alpine
     container_name: autorizacao_laravel_nginx
-    restart: always
+    restart: "no"
     ports:
       - "8080:80"
     volumes:
@@ -29,7 +29,7 @@ services:
   mysql:
     image: mysql:8.0
     container_name: autorizacao_laravel_mysql
-    restart: always
+    restart: "no"
     environment:
       MYSQL_DATABASE: ${DB_DATABASE:-autorizacao_saida_db}
       MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:-rootpassword}
@@ -48,7 +48,7 @@ services:
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:5.2
     container_name: autorizacao_laravel_phpmyadmin
-    restart: always
+    restart: "no"
     ports:
       - "8085:80"
     environment:
@@ -65,7 +65,7 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: autorizacao_laravel_worker
-    restart: always
+    restart: "no"
     command: php artisan queue:work --verbose --tries=3 --timeout=90
     volumes:
       - .:/var/www/html
